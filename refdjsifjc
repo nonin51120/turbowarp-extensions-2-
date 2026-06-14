@@ -1,0 +1,128 @@
+class PartyMixII {
+  constructor() {
+    this.midiInputs = [];
+    this.controls = {};
+    this.connected = false;
+
+    this.initMIDI();
+  }
+
+  async initMIDI() {
+    try {
+      const midi = await navigator.requestMIDIAccess();
+
+      for (const input of midi.inputs.values()) {
+        this.midiInputs.push(input);
+
+        input.onmidimessage = (event) => {
+          const [status, note, value] = event.data;
+
+          // Stockage brut
+          this.controls[note] = value;
+
+          // Debug utile
+          console.log("MIDI:", status, note, value);
+        };
+      }
+
+      this.connected = true;
+    } catch (e) {
+      console.error("MIDI non disponible :", e);
+    }
+  }
+
+  getInfo() {
+    return {
+      id: "partymixii",
+      name: "Party Mix II DJ",
+      color1: "#00aaff",
+      blocks: [
+        {
+          opcode: "isConnected",
+          blockType: Scratch.BlockType.BOOLEAN,
+          text: "Party Mix II connecté ?"
+        },
+
+        {
+          opcode: "getValue",
+          blockType: Scratch.BlockType.REPORTER,
+          text: "valeur MIDI [NOTE]",
+          arguments: {
+            NOTE: {
+              type: Scratch.ArgumentType.NUMBER,
+              defaultValue: 36
+            }
+          }
+        },
+
+        {
+          opcode: "isPressed",
+          blockType: Scratch.BlockType.BOOLEAN,
+          text: "bouton MIDI [NOTE] pressé ?",
+          arguments: {
+            NOTE: {
+              type: Scratch.ArgumentType.NUMBER,
+              defaultValue: 36
+            }
+          }
+        },
+
+        {
+          opcode: "crossfader",
+          blockType: Scratch.BlockType.REPORTER,
+          text: "crossfader"
+        },
+
+        {
+          opcode: "jogWheel",
+          blockType: Scratch.BlockType.REPORTER,
+          text: "jog wheel (note [NOTE])",
+          arguments: {
+            NOTE: {
+              type: Scratch.ArgumentType.NUMBER,
+              defaultValue: 10
+            }
+          }
+        },
+
+        {
+          opcode: "volume",
+          blockType: Scratch.BlockType.REPORTER,
+          text: "volume deck (note [NOTE])",
+          arguments: {
+            NOTE: {
+              type: Scratch.ArgumentType.NUMBER,
+              defaultValue: 7
+            }
+          }
+        }
+      ]
+    };
+  }
+
+  isConnected() {
+    return this.connected;
+  }
+
+  getValue(args) {
+    return this.controls[args.NOTE] || 0;
+  }
+
+  isPressed(args) {
+    return (this.controls[args.NOTE] || 0) > 0;
+  }
+
+  crossfader() {
+    return this.controls[0x20] || 0; // exemple CC crossfader
+  }
+
+  jogWheel(args) {
+    return this.controls[args.NOTE] || 0;
+  }
+
+  volume(args) {
+    return this.controls[args.NOTE] || 0;
+  }
+}
+
+Scratch.extensions.register(new PartyMixII());
